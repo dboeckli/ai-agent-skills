@@ -1,5 +1,8 @@
 # AI Agent Skills
 
+[![Validate Skills](https://github.com/dboeckli/ai-agent-skills/actions/workflows/validate-skills.yml/badge.svg)](https://github.com/dboeckli/ai-agent-skills/actions/workflows/validate-skills.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Sammlung wiederverwendbarer Skills für AI Agenten im offenen SKILL.md Format.
 
 ---
@@ -173,7 +176,7 @@ Die Sandbox wird durch das opencode-sandbox-kit provisioniert und läuft als Doc
 Kit-Quelle freischalten (GitHub ohne Klonen):
 
 ```powershell
-sbx settings set kit.allowedSources --% "[\"docker.io/\",\"codeberg.org/dboeckli/\"]"
+sbx settings set kit.allowedSources --% "[\"docker.io/\",\"github.com/dboeckli/\",\"codeberg.org/dboeckli/\"]"
 ```
 
 Neue Sandbox starten (OpenCode):
