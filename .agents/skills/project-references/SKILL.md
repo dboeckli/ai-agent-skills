@@ -1,6 +1,6 @@
 ---
 name: project-references
-description: "Look up conventions, patterns, and concrete implementations from your own GitHub repositories checked out locally under ~/projects/referenzen/. Use this skill whenever there is uncertainty about how something is done in your codebase family — e.g. Helm chart structure, Kubernetes manifests, framework configuration patterns, Docker Compose conventions, CI/CD pipeline setup, or any other recurring architectural decision. Invoke it proactively before guessing at a convention; always cite the source project and path when a pattern is adopted. Also use when the user asks to check out, update, or search reference repositories, or to generate an overview/report of GitHub Actions triggers (push, pull_request, schedule/cron) across repositories."
+description: "Look up conventions, patterns, and concrete implementations from your own GitHub repositories checked out locally under ~/projects/referenzen/. Use this skill whenever there is uncertainty about how something is done in your codebase family — e.g. Helm chart structure, Kubernetes manifests, framework configuration patterns, Docker Compose conventions, CI/CD pipeline setup, or any other recurring architectural decision. Invoke it proactively before guessing at a convention; always cite the source project and path when a pattern is adopted. Also use when the user asks to check out, update, or search reference repositories, to generate an overview/report of GitHub Actions triggers (push, pull_request, schedule/cron), or to propose an optimized GitHub Actions cron schedule — weighted by GitHub cache, Docker pulls (Helm + images), integration tests and runner load, considering GitHub off-peak capacity windows and cadence (daily, every 2 days, etc.)."
 ---
 
 ---
@@ -8,8 +8,10 @@ description: "Look up conventions, patterns, and concrete implementations from y
 # Project References
 
 This skill manages a local mirror of your own GitHub repositories under
-`~/projects/referenzen/` and lets you look up conventions and implementation
-patterns without guessing or reading all repos blindly.
+`~/projects/referenzen/`, lets you look up conventions and implementation
+patterns without guessing or reading all repos blindly, and can propose an
+optimized GitHub Actions cron schedule from weighted project load, GitHub
+capacity windows and a chosen cadence.
 
 All operations are **read-only** on the reference projects themselves. Only
 `git clone` and `git pull` write into that directory — never edits.
@@ -43,6 +45,24 @@ Always state which project and file path a pattern came from before applying it:
 ### Step 5: Sync only when explicitly requested
 
 Run `scripts/sync-all.sh` only when the user says "sync all" or "update all references". For a single repo, prefer `scripts/clone-or-update.sh`.
+
+### Step 6: Propose an optimized cron schedule
+
+When the user asks how to distribute or optimize GitHub Actions schedules
+(including cadence changes such as "every 2 days"), run:
+
+```bash
+python3 scripts/cron-schedule-proposal.py --owner <owner> --cadence <days> --out target/cron-schedule-proposal.md
+```
+
+Use `--local ~/projects/referenzen` for local checkouts, or repeat `--repo owner/repo`
+for an explicit list. The script is read-only: it measures GitHub cache, Docker
+pulls (Helm + images), integration tests and runner job minutes, classifies each
+workflow (A/B/C), prefers GitHub off-peak capacity windows, honors the cadence
+input for daily schedules and writes a proposal report. Present the report and
+only apply cron changes after explicit confirmation. See
+`references/scheduling-model.md` for the exact weighting, capacity windows and
+cadence rules.
 
 ---
 
@@ -102,6 +122,21 @@ Actions:
 Result: Consolidated, time-sorted trigger overview across all reference repos
 plus a Markdown report, without opening each workflow file.
 
+### Example 5: Optimize cron schedules and cadence
+
+User says: "Spread our daily GitHub Actions builds over 2 days, heavy projects
+should run when GitHub has the most capacity."
+
+Actions:
+
+1. Run `python3 scripts/cron-schedule-proposal.py --owner <owner> --cadence 2 --out target/cron-schedule-proposal.md`
+2. Read the weighted classification (A/B/C), proposed crons and day-group load summary
+3. Present heavy projects and their new off-peak slots; note peak-window A jobs (should be 0)
+4. Offer to apply the cron changes only after confirmation (feature branch + PR per repo)
+
+Result: Load-balanced, cadence-aware cron proposal with GitHub capacity windows
+and traceable inputs, without editing any workflow.
+
 ---
 
 ## Repository source
@@ -113,13 +148,17 @@ Two sources are supported — prefer the manual list when it exists:
 2. **Automatic discovery**: `gh repo list --limit 200 --json nameWithOwner`
    when the file is absent or the user explicitly asks for a full sync.
 
+The cron proposal script (`scripts/cron-schedule-proposal.py`) can scan via
+`--owner <owner>` (GitHub API, no local checkouts required), `--local <dir>`
+(local checkouts) or explicit `--repo owner/repo` arguments.
+
 ---
 
 ## Scripts
 
-Two ready-made scripts live in `scripts/` — use them instead of writing
-inline Bash. Both accept `REFERENZEN_DIR` as an env override (default:
-`~/projects/referenzen`).
+Ready-made scripts live in `scripts/` — use them instead of writing inline
+Bash. The clone/sync scripts accept `REFERENZEN_DIR` as an env override
+(default: `~/projects/referenzen`).
 
 ### `scripts/clone-or-update.sh <owner/repo>`
 
@@ -183,6 +222,29 @@ bash scripts/list-workflow-triggers.sh --glob 'maven-build.yml' --out target/mav
 bash scripts/list-workflow-triggers.sh --root /mnt/c/Development/projects/all-git-repos
 ```
 
+### `scripts/cron-schedule-proposal.py [--owner <owner>] [--local <dir>] [--repo <owner/repo>] [--cadence <days>] [--tz <zone>] [--out <file>] [--no-report] [--no-jobs]`
+
+Collects scheduled workflows, computes weighted load (GitHub cache, Docker
+pulls for Helm + images, integration tests, measured job minutes and peak
+parallel jobs), classifies A/B/C, honors GitHub capacity windows (off-peak
+22:00–06:59, transition 07:00–12:59, peak 13:00–21:59 UTC) and spreads daily
+schedules across `--cadence` days. Writes a read-only Markdown proposal with
+weighting, classification, proposed crons, day-group/day-of-month patterns and
+load summary (default `target/cron-schedule-proposal.md`).
+
+- `--owner <owner>` — scan repositories of a GitHub owner via `gh` (default:
+  authenticated user); `--repo` (repeatable) for explicit repos.
+- `--local <dir>` — read workflows from local checkouts instead of the GitHub
+  Contents API (repo metadata still uses `gh` when the remote points to GitHub).
+- `--cadence <days>` — `daily` or 1 (default), 2, 3, … 31; daily workflows are
+  assigned to day groups with day-of-month step crons (`1-31/N` … `N-31/N`).
+  Weekly/custom day fields are preserved.
+- `--tz <zone>` — timezone for local display (default `Europe/Zurich`).
+- `--out <file>` / `--no-report` — report path or console summary only.
+- `--no-jobs` — skip Jobs API measurements (faster, uses fallback load).
+
+Details and limits: `references/scheduling-model.md`.
+
 ---
 
 ## Workflows
@@ -214,6 +276,15 @@ workflow's `on:` triggers and `cron:` entries. It also writes the report to
 `target/workflow-triggers.md`. Use `--glob` to focus on a single pipeline
 (e.g. `maven-build.yml`) and `--root` for a different checkout directory.
 
+### 5. Propose an optimized cron schedule
+
+Run `scripts/cron-schedule-proposal.py` with `--owner`, `--local` or `--repo`
+and `--cadence <days>` (default 1). It produces a weighted proposal report
+(`target/cron-schedule-proposal.md`) that balances project load across hours,
+keeps heavy A workflows in GitHub off-peak windows, limits jobs per hour and
+staggers minutes. Present the proposal; apply cron changes only after explicit
+confirmation.
+
 ---
 
 ## When to suggest this skill proactively
@@ -240,3 +311,5 @@ all of them — scanning is expensive in context.
   and stop — do not stash, reset, or force.
 - Do not expose repository contents that contain secrets (`.env`, credential
   files) in the response — read and cite structure only.
+- `scripts/cron-schedule-proposal.py` is read-only: never edit workflow files
+  automatically; apply proposed cron changes only after explicit confirmation.
