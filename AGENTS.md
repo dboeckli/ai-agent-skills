@@ -51,13 +51,13 @@ The `.claude-plugin/` directory packages the same skills for Claude Code and con
 
 ## Included Skills
 
-| Skill                   | Trigger                                                                                                                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `camel-matrix`          | "generate camel matrix", "update camel compatibility" — runs `.agents/skills/camel-matrix/scripts/camel-springboot-matrix.sh`, outputs `target/camel-springboot-matrix.md`                 |
-| `cc-best-practices`     | Claude Code-specific: effective Claude Code usage, context management, prompting                                                                                                           |
-| `cron-schedule-planner` | "when do my cron actions run", "do my scheduled builds collide" — runs `.agents/skills/cron-schedule-planner/scripts/cron-schedule-planner.sh`, outputs `target/cron-schedule-overview.md` |
-| `project-references`    | Look up conventions from sibling repos under `~/projects/referenzen/`                                                                                                                      |
-| `skill-best-practices`  | Creating, reviewing, or troubleshooting SKILL.md files                                                                                                                                     |
+| Skill                   | Trigger                                                                                                                                                                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `camel-matrix`          | "generate camel matrix", "update camel compatibility" — runs `.agents/skills/camel-matrix/scripts/camel-springboot-matrix.sh`, outputs `target/camel-springboot-matrix.md`                                                                                 |
+| `cc-best-practices`     | Claude Code-specific: effective Claude Code usage, context management, prompting                                                                                                                                                                           |
+| `cron-schedule-planner` | "when do my cron actions run", "do my scheduled builds collide" — runs `.agents/skills/cron-schedule-planner/scripts/cron-schedule-planner.sh`, outputs `target/cron-schedule-overview.md`                                                                 |
+| `project-references`    | Look up conventions from sibling repos under `~/projects/referenzen/`, or propose optimized GitHub Actions cron schedules/cadence — runs `.agents/skills/project-references/scripts/cron-schedule-proposal.py`, outputs `target/cron-schedule-proposal.md` |
+| `skill-best-practices`  | Creating, reviewing, or troubleshooting SKILL.md files                                                                                                                                                                                                     |
 
 ## SKILL.md Frontmatter Rules
 
